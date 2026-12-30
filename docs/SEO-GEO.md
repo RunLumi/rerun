@@ -57,7 +57,7 @@ Do not block them in `robots.txt`, or crawlers cannot see the `noindex`.
 
 14. **Sitemap:** list only canonical, indexable pages. `lastmod` must be the date the
     content really changed.
-15. **robots.txt:** crawlers read only `https://streamentry.github.io/robots.txt`. A file
+15. **robots.txt:** crawlers read only `https://runlumi.github.io/robots.txt`. A file
     under this project's path has no effect on them, so submit the sitemap directly in
     Google Search Console and Bing Webmaster Tools.
 16. **AI crawlers:** search and training crawlers are separate choices. `OAI-SearchBot`,
@@ -88,7 +88,7 @@ Naver, about changes. Google does not take part.
 Preview a plan without sending anything:
 
 ```sh
-node scripts/indexnow.mjs plan _site https://streamentry.github.io/rerun/ /tmp/indexnow-plan.json
+node scripts/indexnow.mjs plan _site https://runlumi.github.io/rerun/ /tmp/indexnow-plan.json
 ```
 
 ## Measuring

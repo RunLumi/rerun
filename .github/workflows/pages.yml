@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'streamentry/rerun' && github.ref == 'refs/heads/main'
+    if: github.repository == 'RunLumi/rerun' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -58,11 +58,11 @@ jobs:
             <p>Fail-closed numerical reproducibility auditing for published RCT meta-analyses. Currently CLI-only; no real-paper benchmark completed and no findings published.</p>
             <pre>{guide}</pre>
             <ul>
-              <li><a href="https://github.com/streamentry/rerun">GitHub Repository</a></li>
-              <li><a href="https://github.com/streamentry/rerun/blob/main/docs/METHODOLOGY.md">Methodology</a></li>
-              <li><a href="https://github.com/streamentry/rerun/blob/main/docs/CLI_UX.md">CLI UX Guide</a></li>
-              <li><a href="https://github.com/streamentry/rerun/blob/main/DESIGN.md">Design System</a></li>
-              <li><a href="https://github.com/streamentry/rerun/blob/main/SECURITY.md">Security &amp; Privacy Boundary</a></li>
+              <li><a href="https://github.com/RunLumi/rerun">GitHub Repository</a></li>
+              <li><a href="https://github.com/RunLumi/rerun/blob/main/docs/METHODOLOGY.md">Methodology</a></li>
+              <li><a href="https://github.com/RunLumi/rerun/blob/main/docs/CLI_UX.md">CLI UX Guide</a></li>
+              <li><a href="https://github.com/RunLumi/rerun/blob/main/DESIGN.md">Design System</a></li>
+              <li><a href="https://github.com/RunLumi/rerun/blob/main/SECURITY.md">Security &amp; Privacy Boundary</a></li>
             </ul>
           </body>
           </html>"""
@@ -74,7 +74,7 @@ jobs:
         # A slow or failed plan must not block publishing; the indexnow job then fails visibly.
         continue-on-error: true
         timeout-minutes: 2
-        run: node scripts/indexnow.mjs plan _site "https://streamentry.github.io/rerun/" "$RUNNER_TEMP/indexnow-plan.json"
+        run: node scripts/indexnow.mjs plan _site "https://runlumi.github.io/rerun/" "$RUNNER_TEMP/indexnow-plan.json"
       - name: Keep the IndexNow plan for after deployment
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
