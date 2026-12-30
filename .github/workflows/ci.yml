@@ -32,6 +32,6 @@ jobs:
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
       - name: Test the IndexNow notifier
-        run: node --test tests/indexnow.test.mjs
+        run: node --test tests/indexnow.test.mjs tests/hosting.test.mjs
       - name: Screen tracked public paths
         run: python3 scripts/check_public.py

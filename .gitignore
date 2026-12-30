@@ -24,3 +24,9 @@ __pycache__/
 *.py[cod]
 .venv/
 .DS_Store
+
+# Generated hosting output
+.hosting/
+.wrangler/
+node_modules/
+_site/

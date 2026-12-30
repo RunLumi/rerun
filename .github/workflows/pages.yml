@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'streamentry/rerun' && github.ref == 'refs/heads/main'
+    if: github.repository == 'RunLumi/rerun' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -28,53 +28,13 @@ jobs:
         run: python3 -m unittest discover -s tests -v
       - name: Screen tracked public paths
         run: python3 scripts/check_public.py
-      - name: Generate minimal M0 CLI status page (no findings or web app)
-        run: |
-          mkdir -p _site
-          GUIDE=$(python3 -m rerun guide --format compact)
-          python3 - "$GUIDE" <<'PY'
-          import html, sys
-          from pathlib import Path
-          guide = html.escape(sys.argv[1])
-          page = f"""<!doctype html>
-          <html lang="en">
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width,initial-scale=1">
-            <meta name="robots" content="noindex">
-            <title>Rerun — M0 Status (CLI-Only)</title>
-            <style>
-              body{{font:16px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#f7f7f5;color:#1b2421;max-width:44rem;margin:2rem auto;padding:0 1.25rem}}
-              h1{{font-size:1.5rem;margin-bottom:.25rem}}
-              .tag{{display:inline-block;font-size:.78rem;padding:.2rem .55rem;background:#fcf2df;color:#7a480e;border:1px solid #e6cba3;border-radius:3px}}
-              pre{{background:#fff;border:1px solid #d5ddd5;padding:1rem;overflow-x:auto;border-radius:4px}}
-              a{{color:#1e523f}}
-              ul{{padding-left:1.2rem}}
-            </style>
-          </head>
-          <body>
-            <span class="tag">⚠ M0: Development — No verified findings</span>
-            <h1>Rerun</h1>
-            <p>Fail-closed numerical reproducibility auditing for published RCT meta-analyses. Currently CLI-only; no real-paper benchmark completed and no findings published.</p>
-            <pre>{guide}</pre>
-            <ul>
-              <li><a href="https://github.com/streamentry/rerun">GitHub Repository</a></li>
-              <li><a href="https://github.com/streamentry/rerun/blob/main/docs/METHODOLOGY.md">Methodology</a></li>
-              <li><a href="https://github.com/streamentry/rerun/blob/main/docs/CLI_UX.md">CLI UX Guide</a></li>
-              <li><a href="https://github.com/streamentry/rerun/blob/main/DESIGN.md">Design System</a></li>
-              <li><a href="https://github.com/streamentry/rerun/blob/main/SECURITY.md">Security &amp; Privacy Boundary</a></li>
-            </ul>
-          </body>
-          </html>"""
-          Path("_site/index.html").write_text(page, encoding="utf-8")
-          PY
-      - name: Add the public IndexNow key file
-        run: cp site/*.txt _site/
+      - name: Generate the minimal M0 status page and IndexNow key (no findings or web app)
+        run: python3 scripts/build_status_page.py _site
       - name: Plan IndexNow notifications against the live site
         # A slow or failed plan must not block publishing; the indexnow job then fails visibly.
         continue-on-error: true
         timeout-minutes: 2
-        run: node scripts/indexnow.mjs plan _site "https://streamentry.github.io/rerun/" "$RUNNER_TEMP/indexnow-plan.json"
+        run: node scripts/indexnow.mjs plan _site "https://runlumi.app/rerun/" "$RUNNER_TEMP/indexnow-plan.json"
       - name: Keep the IndexNow plan for after deployment
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -83,12 +43,59 @@ jobs:
           path: ${{ runner.temp }}/indexnow-plan.json
           if-no-files-found: warn
           retention-days: 7
+      - name: Keep the verified build for the official site
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: official-site
+          path: _site/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+      - name: Package the GitHub Pages mirror of the official site
+        run: node scripts/hosting.mjs mirror _site .hosting/mirror
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
-          path: _site/
+          path: .hosting/mirror/
+
+  cloudflare:
+    name: Deploy to runlumi.app/rerun
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: official-site
+          path: .hosting/site
+      - name: Package the verified build for the Worker
+        run: node scripts/hosting.mjs worker .hosting/site .hosting/worker
+      - name: Install the locked Wrangler version
+        run: npm ci --prefix .github/wrangler --no-audit --no-fund
+      - name: Deploy the Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to deploy."
+            exit 1
+          fi
+          .github/wrangler/node_modules/.bin/wrangler deploy
+      - name: Verify the live site matches the build
+        run: node scripts/hosting.mjs verify .hosting/site
 
   deploy:
-    needs: build
+    needs: cloudflare
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
