@@ -35,7 +35,7 @@ Use `--format compact` on calculator, discovery, benchmark, screening and handof
 Requires Python 3.11+; no third-party dependencies for the starter calculator.
 
 ~~~sh
-git clone https://github.com/streamentry/rerun.git
+git clone https://github.com/RunLumi/rerun.git
 cd rerun
 python -m unittest discover -s tests -v
 python -m rerun reproduce examples/synthetic-analysis.json
