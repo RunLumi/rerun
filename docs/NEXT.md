@@ -1,4 +1,4 @@
-# M0 readiness — updated 2026-12-19
+# M0 readiness — updated 2027-01-01
 
 No real paper has been investigated; real-paper benchmark not run. Do not call this M0 achieved.
 
@@ -14,6 +14,7 @@ No real paper has been investigated; real-paper benchmark not run. Do not call t
 | Blinded owner-side batch CLI | Implemented; 20 pairs, three mutation types, severity-aware scoring, exact binomial intervals on each rate (trial clustering not modelled) |
 | Independent extraction and skeptic handoffs | Owner-operated benchmark CLI implemented; ten new synthetic tests passed; actual agent execution/isolation not available here |
 | Evidence-bound numerical impact | Implemented for benchmark handoffs; calculation only, no status promotion |
+| Clean-process reproduction | Implemented for benchmark handoffs; same machine and calculator, records the commit, no status promotion |
 | Human-adjudicated benchmark (20 papers) | Not started |
 | Real batch, human review, author confirmation | Blocked on benchmark approval, independent runs and owner budget |
 
@@ -34,7 +35,7 @@ The next action is human-only: the owner screens the saved candidates in frozen 
 ## Remaining engineering
 
 - Genuine agent execution with isolated contexts, source-only access and externally enforced budget; handoff CLI does not execute models or enforce isolation.
-- Complete independent clean-environment reproduction and evidence-packet generation for actual findings; the current numerical gate is benchmark-only.
+- Evidence-packet generation for actual findings, and reproduction in a separate environment; the numerical and clean-process gates are benchmark-only and run on one machine.
 - Assess unmodified-review extraction, report uncertainty/coverage, and obtain independent held-out validation.
 - Owner approves benchmark and budget before assigning real batches.
 

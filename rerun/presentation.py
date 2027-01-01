@@ -72,6 +72,7 @@ def summary(kind, result, icons=True):
             line('data', 'Staged / paired / compared', ' | '.join(ratio(b[k], n) for k in ('staged', 'paired_results', 'compared')))
             line('data', 'Skeptic results / assessments', ' | '.join(ratio(b[k], b['skeptic_packets']) for k in ('skeptic_results', 'assessed')))
             line('data', 'Impact files', ratio(b['impacts'], b['assessed']))
+            line('data', 'Clean reruns', b['clean_reruns'])
             for key, label in (('completion_receipt', 'Preparation receipt'), ('score_file', 'Score file')):
                 line('data' if b[key] else 'wait', label, 'Present' if b[key] else 'Missing')
         for blocker in result['blockers']:
@@ -161,6 +162,14 @@ def summary(kind, result, icons=True):
             line('stop', 'Impact not calculated', status)
         line('wait', 'Not machine-verified; owner review required')
         line('data', 'Details', 'impact.json in private handoff directory')
+        if status == 'calculation-only':
+            line('next', 'Repeat in a fresh process', 'rerun.handoff_cli clean-rerun')
+    elif kind == 'clean-rerun':
+        line('ok', 'Fresh process gave the same result')
+        line('data', 'Calculator commit', result['calculator_commit'])
+        line('data', 'Python', result['python'])
+        line('wait', 'Same machine and calculator; extracted counts not checked')
+        line('wait', 'Not machine-verified; owner review required')
     else:
         raise ValueError('Unknown terminal view')
     return '\n'.join(lines)
@@ -211,6 +220,11 @@ KNOWN_REASONS = frozenset({
     'Only RR supported', 'Dataset directory missing', 'Limit must be 1..100',
     'Invalid discovery snapshot', 'Invalid owner config', 'Invalid per-paper budget',
     'Batch case directory missing', 'Missing queue directory',
+    'Calculator must run from its own Git checkout', 'Calculator checkout has uncommitted changes',
+    'No numerical impact to reproduce', 'Impact differs from original evidence',
+    'Clean process did not reproduce the calculation',
+    'Clean process needs Python 3.11 or newer as python3',
+    'Clean process result differs from the stored impact',
 })
 FAILURE_HINTS = {
     'workspace': 'Choose a new private directory outside Git',
@@ -224,6 +238,7 @@ FAILURE_HINTS = {
     'challenge': 'Check both isolated results and the frozen manifest',
     'assess': 'Check isolated skeptic evidence and comparison',
     'impact': 'Check the frozen comparison and skeptic assessment',
+    'clean-rerun': 'Use the pinned, unmodified checkout and the original impact evidence',
 }
 
 

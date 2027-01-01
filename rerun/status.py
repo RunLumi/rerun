@@ -72,7 +72,7 @@ def batch_status(root, batch_id):
     if len(names) > 40:
         raise ValueError('Unexpected number of benchmark case files')
     counts = dict(case_files=0, staged=0, paired_results=0, compared=0,
-                  skeptic_packets=0, skeptic_results=0, assessed=0, impacts=0,
+                  skeptic_packets=0, skeptic_results=0, assessed=0, impacts=0, clean_reruns=0,
                   completion_receipt=present(root, base + '/owner/complete.json'),
                   score_file=present(root, base + '/owner/score.json'))
     for name in names:
@@ -89,9 +89,11 @@ def batch_status(root, batch_id):
         result = present(root, work + 'result-skeptic.json')
         assessed = present(root, work + 'assessment.json')
         impact = present(root, work + 'impact.json')
+        rerun = present(root, work + 'clean-rerun.json')
         for key, value in [('staged', staged), ('paired_results', paired),
                            ('compared', compared), ('skeptic_packets', skeptic),
-                           ('skeptic_results', result), ('assessed', assessed), ('impacts', impact)]:
+                           ('skeptic_results', result), ('assessed', assessed), ('impacts', impact),
+                           ('clean_reruns', rerun)]:
             counts[key] += value
     return counts
 

@@ -54,7 +54,7 @@ class StatusTest(unittest.TestCase):
         work = f'benchmark/test/handoffs/{case}/'
         for name in ('manifest.json','extractor-a.json','extractor-b.json','result-a.json',
                      'result-b.json','comparison.json','skeptic.json','result-skeptic.json',
-                     'assessment.json','impact.json'):
+                     'assessment.json','impact.json','clean-rerun.json'):
             self.put(work + name, 'SECRET')
         self.put('benchmark/test/owner/complete.json', 'SECRET')
         self.put('benchmark/test/owner/score.json', 'SECRET')
@@ -65,7 +65,8 @@ class StatusTest(unittest.TestCase):
         self.assertEqual(files_before, files_after)
         counts = result['batch_artifacts']
         self.assertEqual([counts[k] for k in ('case_files','staged','paired_results','compared',
-                                             'skeptic_packets','skeptic_results','assessed','impacts')], [1]*8)
+                                             'skeptic_packets','skeptic_results','assessed','impacts',
+                                             'clean_reruns')], [1]*9)
         self.assertTrue(counts['score_file'])
         self.assertIn('incomplete', result['next_action'])
         self.assertNotIn('SECRET', json.dumps(result))

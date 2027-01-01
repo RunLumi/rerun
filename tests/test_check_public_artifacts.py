@@ -8,12 +8,14 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from rerun.benchmark_runner import prepare_local, score_local
 from rerun.handoff import CHECKS
-from rerun.handoff_cli import assess, challenge, impact, stage
+from rerun.handoff_cli import assess, challenge, impact, reproduce_clean, stage
 from test_benchmark_batch import records
 from test_check_public import load_check_public
+from test_clean_rerun import committed_copy
 
 BATCH = 'm0'
 
@@ -55,6 +57,10 @@ def run_harness(root):
            'trials': [{'trial_id': c['trial_id'], 'checks': checks} for c in job['candidates']]})
     assess(root, BATCH, case_id, True)
     impact(root, BATCH, case_id, True)
+    with tempfile.TemporaryDirectory() as code:
+        checkout = committed_copy(Path(code).resolve())
+        with patch('rerun.clean_rerun.CHECKOUT', checkout):
+            reproduce_clean(root, BATCH, case_id, True)
     write(root / 'benchmark/predictions.json',
           [{'case_id': c, 'trial_id': t, 'status': 'checked', 'flags': []}
            for c, v in key.items() for t in v['trial_ids']])
@@ -74,7 +80,7 @@ class ArtifactScreenTest(unittest.TestCase):
 
     def test_fixture_reaches_every_stage(self):
         names = {p.name for p in self.files}
-        self.assertLessEqual({'comparison.json', 'skeptic.json', 'impact.json', 'assessment.json',
+        self.assertLessEqual({'comparison.json', 'skeptic.json', 'impact.json', 'assessment.json', 'clean-rerun.json',
                               'score.json', 'manifest.json', 'complete.json'}, names)
         impact_file = next(p for p in self.files if p.name == 'impact.json')
         self.assertTrue(read(impact_file)['corrections'])
