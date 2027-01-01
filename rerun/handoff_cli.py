@@ -6,6 +6,7 @@ import re
 from .handoff import extraction_jobs, compare, skeptic_job, review_skeptic, digest
 from .workspace import private_root, location, write_new
 from .impact import calculate
+from .clean_rerun import confirm
 from .presentation import add_view, emit, run_cli
 
 
@@ -72,7 +73,8 @@ def assess(root, batch, case_id, isolation_attested):
             'owner_review_required': True}
 
 
-def impact(root, batch, case_id, isolation_attested):
+def recalculate(root, batch, case_id, isolation_attested):
+    """Check the whole evidence chain again, then calculate from it."""
     case, work = paths(root, batch, case_id)
     prefix = str(work.relative_to(Path(root).expanduser().resolve(strict=True)))
     manifest = read(root, prefix + '/manifest.json')
@@ -95,15 +97,30 @@ def impact(root, batch, case_id, isolation_attested):
     assessment = read(root, prefix + '/assessment.json')
     if review_skeptic(job, result, comparison['run_ids'], isolation_attested=isolation_attested) != assessment:
         raise ValueError('Assessment differs from original skeptic evidence')
-    calculation = calculate(case, comparison, assessment)
+    return case, work, calculate(case, comparison, assessment)
+
+
+def impact(root, batch, case_id, isolation_attested):
+    _, work, calculation = recalculate(root, batch, case_id, isolation_attested)
     write_new(work / 'impact.json', calculation)
     return {'status': calculation['status'], 'machine_verified': False,
             'owner_review_required': True}
 
 
+def reproduce_clean(root, batch, case_id, isolation_attested):
+    case, work, calculation = recalculate(root, batch, case_id, isolation_attested)
+    stored = read(root, work / 'impact.json')
+    if stored != json.loads(json.dumps(calculation, allow_nan=False)):
+        raise ValueError('Impact differs from original evidence')
+    receipt = confirm(case, stored, work)
+    write_new(work / 'clean-rerun.json', receipt)
+    return {k: receipt[k] for k in ('status', 'calculator_commit', 'python',
+                                    'machine_verified', 'owner_review_required')}
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('action', choices=('stage','challenge','assess','impact'))
+    p.add_argument('action', choices=('stage','challenge','assess','impact','clean-rerun'))
     p.add_argument('--workspace', required=True)
     p.add_argument('--batch-id', required=True)
     p.add_argument('--case-id', required=True)
@@ -119,7 +136,8 @@ def execute(args):
     if args.action == 'stage':
         out = stage(root, args.batch_id, args.case_id)
     else:
-        action = {'challenge': challenge, 'assess': assess, 'impact': impact}[args.action]
+        action = {'challenge': challenge, 'assess': assess, 'impact': impact,
+                  'clean-rerun': reproduce_clean}[args.action]
         out = action(root, args.batch_id, args.case_id, args.attest_isolation)
     emit(args.action, out, args.format)
 

@@ -38,6 +38,18 @@ python -m rerun.handoff_cli impact --workspace ../rerun-work --batch-id m0-v1 --
 
 The command revalidates the frozen case, extraction jobs, original results, skeptic job and assessment before calculating. It checks the original baseline first, preserves the trial set, changes only matching cells and computes combined and individual coherent trial impacts. The private impact.json contains the full analysis input and provisional severity, or an explicit stop status. It records unresolved trials and always sets machine_verified to false. It is a calculation receipt, not a clean-environment rerun or evidence packet. A separate clean-process reproduction, independent human evidence review and explicit approval are still required.
 
+## Clean-process reproduction
+
+When impact reports `calculation-only`, repeat the calculation in a fresh process:
+
+~~~sh
+python -m rerun.handoff_cli clean-rerun --workspace ../rerun-work --batch-id m0-v1 --case-id CASE_ID --attest-isolation
+~~~
+
+The command first rebuilds the impact from the original evidence and stops if impact.json differs. It then exports the calculator from the current commit and runs that copy of scripts/rerun.sh in a new Python process, without the caller's Python settings or cached bytecode. The baseline, corrected and severity output must be exactly the same. It stops if the checkout has changed or untracked files.
+
+The private clean-rerun.json records the commit, Python version, case and impact hashes, and the result. It is written only on an exact match and never overwritten. It covers the numerical part of machine gate 4 for benchmark cases on one machine with one calculator. It repeats the combined correction, not the single-trial impacts. It does not check the extracted counts, and machine_verified stays false. Gates 1, 2, 3 and 5 and owner review still apply.
+
 ## Verification
 
 Ten new unit tests executed locally on synthetic fixtures under Python 3.13.5, including a private file handoff, blinded inputs, mismatch handling, missing evidence, repeated run IDs, source instructions, tamper detection and no-overwrite behavior, impact calculations, rejection of stale cell edits, and abstention on unresolved explanations. No real extraction or skeptic run occurred. The entire repository suite was not executed in this session; the local copy of workspace.py matches the repository Git blob.
