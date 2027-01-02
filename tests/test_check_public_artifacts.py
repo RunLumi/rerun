@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from rerun.benchmark_runner import prepare_local, score_local
 from rerun.handoff import CHECKS
-from rerun.handoff_cli import assess, challenge, impact, reproduce_clean, stage
+from rerun.handoff_cli import assess, challenge, generate_packet, impact, reproduce_clean, stage
 from test_benchmark_batch import records
 from test_check_public import load_check_public
 from test_clean_rerun import committed_copy
@@ -61,6 +61,7 @@ def run_harness(root):
         checkout = committed_copy(Path(code).resolve())
         with patch('rerun.clean_rerun.CHECKOUT', checkout):
             reproduce_clean(root, BATCH, case_id, True)
+            generate_packet(root, BATCH, case_id, True)
     write(root / 'benchmark/predictions.json',
           [{'case_id': c, 'trial_id': t, 'status': 'checked', 'flags': []}
            for c, v in key.items() for t in v['trial_ids']])
@@ -81,6 +82,7 @@ class ArtifactScreenTest(unittest.TestCase):
     def test_fixture_reaches_every_stage(self):
         names = {p.name for p in self.files}
         self.assertLessEqual({'comparison.json', 'skeptic.json', 'impact.json', 'assessment.json', 'clean-rerun.json',
+                              'analysis.json', 'finding.json', 'report.md', 'rerun.sh',
                               'score.json', 'manifest.json', 'complete.json'}, names)
         impact_file = next(p for p in self.files if p.name == 'impact.json')
         self.assertTrue(read(impact_file)['corrections'])
@@ -90,11 +92,14 @@ class ArtifactScreenTest(unittest.TestCase):
         self.assertEqual(self.mod.find_forbidden(paths), paths)
 
     def test_renamed_artifacts_are_blocked_by_content(self):
-        # score.json holds aggregate counts only, so it is screened by path alone.
-        for p in (p for p in self.files if p.name != 'score.json'):
-            for text in (p.read_text(encoding='utf-8'), json.dumps(read(p), separators=(',', ':'))):
+        # score.json holds aggregate counts and analysis.json is calculator input only,
+        # so both are screened by path alone.
+        for p in (p for p in self.files if p.name not in {'score.json', 'analysis.json'}):
+            raw = p.read_text(encoding='utf-8')
+            variants = (raw, json.dumps(json.loads(raw), separators=(',', ':'))) if p.suffix == '.json' else (raw,)
+            for text in variants:
                 with self.subTest(artifact=p.name):
-                    self.assertTrue(self.mod.find_content_issues('docs/renamed.json', text))
+                    self.assertTrue(self.mod.find_content_issues('docs/renamed' + p.suffix, text))
 
     def test_messages_do_not_repeat_the_private_content(self):
         comparison = next(p for p in self.files if p.name == 'comparison.json')
