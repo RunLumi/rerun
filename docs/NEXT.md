@@ -15,6 +15,7 @@ No real paper has been investigated; real-paper benchmark not run. Do not call t
 | Independent extraction and skeptic handoffs | Owner-operated benchmark CLI implemented; ten new synthetic tests passed; actual agent execution/isolation not available here |
 | Evidence-bound numerical impact | Implemented for benchmark handoffs; calculation only, no status promotion |
 | Clean-process reproduction | Implemented for benchmark handoffs; same machine and calculator, records the commit, no status promotion |
+| Evidence packet generation | Implemented for benchmark handoffs; writes private `analysis.json`, `finding.json`, `report.md`, and `rerun.sh` from validated receipts, no status promotion |
 | Human-adjudicated benchmark (20 papers) | Not started |
 | Real batch, human review, author confirmation | Blocked on benchmark approval, independent runs and owner budget |
 

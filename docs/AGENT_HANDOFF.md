@@ -50,6 +50,16 @@ The command first rebuilds the impact from the original evidence and stops if im
 
 The private clean-rerun.json records the commit, Python version, case and impact hashes, and the result. It is written only on an exact match and never overwritten. It covers the numerical part of machine gate 4 for benchmark cases on one machine with one calculator. It repeats the combined correction, not the single-trial impacts. It does not check the extracted counts, and machine_verified stays false. Gates 1, 2, 3 and 5 and owner review still apply.
 
+## Private evidence packet (benchmark only)
+
+After `clean-rerun` succeeds, generate the private review packet from the validated receipts:
+
+~~~sh
+python -m rerun.handoff_cli packet --workspace ../rerun-work --batch-id m0-v1 --case-id CASE_ID --attest-isolation
+~~~
+
+The command revalidates the entire evidence chain (`case`, `manifest`, extraction jobs/results, `comparison`, skeptic job/result, `assessment`, `impact`, and `clean-rerun`) and writes four files inside `benchmark/<batch>/handoffs/<case_id>/packet/` without overwriting any existing packet: `analysis.json`, `finding.json` (matching `templates/finding.json` with receipt digests), `report.md` (neutral summary), and `rerun.sh` (offline replay script invoking `scripts/rerun.sh`). It never assigns a published finding ID and always keeps `status: "candidate"` and `machine_verified: false`.
+
 ## Verification
 
 Ten new unit tests executed locally on synthetic fixtures under Python 3.13.5, including a private file handoff, blinded inputs, mismatch handling, missing evidence, repeated run IDs, source instructions, tamper detection and no-overwrite behavior, impact calculations, rejection of stale cell edits, and abstention on unresolved explanations. No real extraction or skeptic run occurred. The entire repository suite was not executed in this session; the local copy of workspace.py matches the repository Git blob.
