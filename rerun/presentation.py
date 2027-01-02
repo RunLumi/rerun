@@ -170,6 +170,12 @@ def summary(kind, result, icons=True):
         line('data', 'Python', result['python'])
         line('wait', 'Same machine and calculator; extracted counts not checked')
         line('wait', 'Not machine-verified; owner review required')
+    elif kind == 'packet':
+        line('ok', 'Private evidence packet generated')
+        line('data', 'Files', ', '.join(result['files']))
+        line('data', 'Calculator commit', result['calculator_commit'])
+        line('data', 'Provisional severity', result.get('severity') or 'not-found')
+        line('wait', 'Not machine-verified; owner review required')
     else:
         raise ValueError('Unknown terminal view')
     return '\n'.join(lines)
@@ -225,6 +231,12 @@ KNOWN_REASONS = frozenset({
     'Clean process did not reproduce the calculation',
     'Clean process needs Python 3.11 or newer as python3',
     'Clean process result differs from the stored impact',
+    'No numerical impact to package',
+    'Clean-process receipt missing or invalid',
+    'Clean-process receipt does not match case',
+    'Clean-process receipt does not match impact',
+    'Clean-process receipt result differs from impact',
+    'Clean-process receipt flags invalid',
 })
 FAILURE_HINTS = {
     'workspace': 'Choose a new private directory outside Git',
@@ -239,6 +251,7 @@ FAILURE_HINTS = {
     'assess': 'Check isolated skeptic evidence and comparison',
     'impact': 'Check the frozen comparison and skeptic assessment',
     'clean-rerun': 'Use the pinned, unmodified checkout and the original impact evidence',
+    'packet': 'Run clean-rerun first and keep all receipts unmodified',
 }
 
 

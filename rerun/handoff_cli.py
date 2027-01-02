@@ -7,6 +7,7 @@ from .handoff import extraction_jobs, compare, skeptic_job, review_skeptic, dige
 from .workspace import private_root, location, write_new
 from .impact import calculate
 from .clean_rerun import confirm
+from .packet import write_packet
 from .presentation import add_view, emit, run_cli
 
 
@@ -118,9 +119,25 @@ def reproduce_clean(root, batch, case_id, isolation_attested):
                                     'machine_verified', 'owner_review_required')}
 
 
+def generate_packet(root, batch, case_id, isolation_attested):
+    case, work, calculation = recalculate(root, batch, case_id, isolation_attested)
+    stored = read(root, work / 'impact.json')
+    if stored != json.loads(json.dumps(calculation, allow_nan=False)):
+        raise ValueError('Impact differs from original evidence')
+    receipt = read(root, work / 'clean-rerun.json')
+    prefix = str(work.relative_to(Path(root).expanduser().resolve(strict=True)))
+    results = [read(root, prefix + f'/result-{label}.json') for label in ('a', 'b')]
+    comparison = read(root, prefix + '/comparison.json')
+    skeptic_result = read(root, prefix + '/result-skeptic.json')
+    assessment = read(root, prefix + '/assessment.json')
+    from . import clean_rerun
+    return write_packet(work, case, comparison, results, skeptic_result, assessment,
+                        stored, receipt, clean_rerun.CHECKOUT)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('action', choices=('stage','challenge','assess','impact','clean-rerun'))
+    p.add_argument('action', choices=('stage','challenge','assess','impact','clean-rerun','packet'))
     p.add_argument('--workspace', required=True)
     p.add_argument('--batch-id', required=True)
     p.add_argument('--case-id', required=True)
@@ -137,7 +154,7 @@ def execute(args):
         out = stage(root, args.batch_id, args.case_id)
     else:
         action = {'challenge': challenge, 'assess': assess, 'impact': impact,
-                  'clean-rerun': reproduce_clean}[args.action]
+                  'clean-rerun': reproduce_clean, 'packet': generate_packet}[args.action]
         out = action(root, args.batch_id, args.case_id, args.attest_isolation)
     emit(args.action, out, args.format)
 
