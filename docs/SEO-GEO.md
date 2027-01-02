@@ -11,6 +11,8 @@ never report one unless you have observed it.
 - **The site is `noindex` until the owner declares M1.** The page is a status notice, and
   there are no findings to publish. IndexNow is connected but sends nothing while the page
   is `noindex`. Do not remove `noindex` to gain visibility.
+- `sitemap.xml` is built from the page: it is valid and lists nothing while the page is
+  `noindex`. Do not submit it to search engines before M1.
 - Candidate findings, paper identities and queue contents never appear in a page, title,
   URL, sitemap, commit or IndexNow plan. Submitting a URL is publishing it.
 - After M1, a finding page may exist only for an owner-approved, published finding. Use

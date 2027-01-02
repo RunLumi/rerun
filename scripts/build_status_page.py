@@ -9,6 +9,16 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+URL = "https://runlumi.app/rerun/"
+
+
+def sitemap(page):
+    """List the page only when it allows indexing, so M1 needs no second edit."""
+    listed = '<meta name="robots" content="noindex">' not in page
+    entry = (f"<url><loc>{URL}</loc></url>" if listed
+             else "<!-- Empty on purpose: the only page is noindex until M1. -->")
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{entry}</urlset>\n')
 
 
 def render(guide):
@@ -54,7 +64,9 @@ def main(output):
         cwd=ROOT, check=True, capture_output=True, text=True,
     ).stdout.rstrip("\n")
     output.mkdir(parents=True, exist_ok=True)
-    (output / "index.html").write_text(render(guide), encoding="utf-8")
+    page = render(guide)
+    (output / "index.html").write_text(page, encoding="utf-8")
+    (output / "sitemap.xml").write_text(sitemap(page), encoding="utf-8")
     for key in (ROOT / "site").glob("*.txt"):
         shutil.copy(key, output / key.name)
 
