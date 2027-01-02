@@ -18,7 +18,11 @@ class CheckPublicTest(unittest.TestCase):
             "README.md",
             "AGENTS.md",
             "templates/finding.json",
+            "examples/synthetic-analysis.json",
+            "scripts/rerun.sh",
             "published/2026/finding.json",
+            "published/2026/analysis.json",
+            "published/2026/rerun.sh",
             "rerun/stats.py",
         ]
         self.assertEqual(mod.find_forbidden(allowed), [])
@@ -40,7 +44,10 @@ class CheckPublicTest(unittest.TestCase):
             "result-a.json",
             "result-skeptic.json",
             "assessment.json",
+            "clean-rerun.json",
             "tmp/finding.json",
+            "tmp/analysis.json",
+            "docs/rerun.sh",
         ]
         self.assertEqual(mod.find_forbidden(forbidden), forbidden)
 
@@ -58,6 +65,30 @@ class CheckPublicTest(unittest.TestCase):
         )
         self.assertTrue(
             mod.find_content_issues("docs/note.md", "Contact author at dr.smith@university.edu")
+        )
+        self.assertTrue(
+            mod.find_content_issues(
+                "docs/renamed.md",
+                "# Benchmark Evidence Packet: 0123456789abcdef01234567\n",
+            )
+        )
+        self.assertTrue(
+            mod.find_content_issues(
+                "docs/renamed.sh",
+                "#!/bin/sh\n# Replay this packet against the pinned calculator checkout; no network needed.\nset -eu\nCHECKOUT=\"/tmp/x\"\n",
+            )
+        )
+        self.assertTrue(
+            mod.find_content_issues(
+                "docs/receipt.json",
+                '{"clean_rerun_sha256": "' + "a" * 64 + '"}',
+            )
+        )
+        self.assertTrue(
+            mod.find_content_issues(
+                "docs/receipt.json",
+                '{"impact_sha256": "' + "b" * 64 + '"}',
+            )
         )
 
     def test_content_screening_allows_safe_placeholders_and_tests(self):

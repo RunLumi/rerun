@@ -17,6 +17,7 @@ FORBIDDEN_NAMES = {
     "comparison.json",
     "skeptic.json",
     "impact.json",
+    "clean-rerun.json",
     "adjudicated.json",
     "predictions.json",
 }
@@ -33,11 +34,13 @@ QUEUE_PMCID_RE = re.compile(r'"pmcid"\s*:\s*"PMC\d+"')
 QUEUE_PENDING_RE = re.compile(r'"screening"\s*:\s*"pending"')
 # Values only a real harness file carries; templates and prose use null or placeholders.
 BENCHMARK_ARTIFACT_RE = re.compile(
-    r'"(?:case|input|key|comparison|assessment|skeptic_result)_sha256"\s*:\s*"[0-9a-f]{64}"'
+    r'"(?:case|input|key|comparison|assessment|skeptic_result|impact|clean_rerun)_sha256"\s*:\s*"[0-9a-f]{64}"'
     r'|"job_hashes"\s*:\s*\['
     r'|"job_id"\s*:\s*"[0-9a-f]{32}"'
     r'|"case_id"\s*:\s*"[0-9a-f]{24}"'
     r'|"reviewer_id"\s*:\s*"[^"]'
+    r'|# Benchmark Evidence Packet: [0-9a-f]{24}'
+    r'|# Replay this packet against the pinned calculator checkout; no network needed\.\nset -eu\nCHECKOUT='
 )
 REAL_RUNS_ENABLED_RE = re.compile(r'"real_runs_enabled"\s*:\s*true\b')
 
@@ -58,6 +61,8 @@ def find_forbidden(tracked):
                 and name != "templates/finding.json"
                 and p.parts[0] != "published"
             )
+            or (p.name == "analysis.json" and p.parts[0] != "published")
+            or (p.name == "rerun.sh" and name != "scripts/rerun.sh" and p.parts[0] != "published")
         ):
             bad.append(name)
     return bad
